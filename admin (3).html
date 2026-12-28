@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SunaaZ Editor</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}
+#bar{display:flex;gap:6px;padding:8px;background:#241c21}
+button{font:inherit;padding:10px;border:0;border-radius:8px;background:#8e2f5c;color:#fff}
+button:disabled{opacity:.4}
+#bar button{flex:1;font-size:14px;padding:9px 4px}
+iframe{flex:1;border:0;width:100%}
+dialog{margin:auto;width:min(480px,94vw);max-height:90vh;border:0;border-radius:14px;padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+label{display:block;margin-bottom:10px}
+input,textarea,select{display:block;width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid #ccb;border-radius:8px;margin-top:4px}
+input[type=color]{height:46px;padding:3px}
+dialog button{width:100%;margin-top:8px}
+#msg{background:#fff3c4;padding:8px;font-size:14px}
+#msg:empty{display:none}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="add">+ Product</button>
+  <button id="look">Rang / Photo</button>
+  <button id="setupBtn">Setup</button>
+  <button id="pub" disabled>Publish</button>
+</div>
+<div id="msg" role="status"></div>
+<iframe id="site" title="Website preview"></iframe>
+<dialog id="box"></dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t;
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let cfg = {}, settings = {}, products = [], shas = {}, ready = false, connected = false, dirty = false;
+try { cfg = JSON.parse(localStorage.getItem("sunaazAdmin")) || {}; } catch {}
+
+async function api(path, body){
+  const r = await fetch(`https://api.github.com/repos/${cfg.user}/${cfg.repo}/contents/${path}`, {
+    method: body ? "PUT" : "GET", cache: "no-store",
+    headers: { Authorization: "Bearer " + cfg.token, Accept: "application/vnd.github+json" },
+    body: body && JSON.stringify(body)
+  });
+  if (!r.ok) throw Object.assign(new Error("GitHub error " + r.status + ". Setup check karein, ya page refresh karein."), {status:r.status});
+  return r.json();
+}
+const encode = t => { let s = ""; new TextEncoder().encode(t).forEach(b => s += String.fromCharCode(b)); return btoa(s); };
+const decode = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")), c => c.charCodeAt(0)));
+async function read(path, fallback){
+  try { const f = await api(path); shas[path] = f.sha; return JSON.parse(decode(f.content)); }
+  catch (e) { if (e.status === 404 && path === "settings.json") return fallback; throw e; }
+}
+async function connect(){
+  say("Connect ho raha hai...");
+  products = await read("products.json", []);
+  settings = await read("settings.json", {});
+  connected = true; say("Jis cheez ko badalna ho us par tap karein. Phir Publish dabayein."); send();
+}
+const send = () => ready && connected && $("site").contentWindow.postMessage({settings, products}, location.origin);
+function changed(){ dirty = true; $("pub").disabled = false; send(); say("Badlao abhi sirf yahan hai. Publish dabayein."); }
+
+/* photo ko chhota kar ke data URL banata hai; upload Publish par hota hai */
+async function shrink(file){
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const c = el("canvas",{width:img.width*k, height:img.height*k});
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL(file.type === "image/png" ? "image/png" : "image/jpeg", .85);
+}
+async function store(src){
+  if (!src || !src.startsWith("data:")) return src;
+  const path = `images/${Date.now()}-${Math.floor(Math.random()*1e6)}.${src.startsWith("data:image/png") ? "png" : "jpg"}`;
+  await api(path, {message:"Add photo", content:src.split(",")[1]});
+  return path;
+}
+
+function show(title, ...kids){
+  $("box").replaceChildren(el("h3",{textContent:title}), ...kids, el("button",{textContent:"Band karein", onclick:() => $("box").close()}));
+  $("box").showModal();
+}
+const field = (label, input) => el("label",{textContent:label}, input);
+const needs = () => { if (!connected) { setup(); return true; } return false; };
+
+function editText(key, value){
+  if (key === "name" && settings.logo) return look();
+  const t = el("textarea",{value:value || "", rows:(value||"").length > 100 ? 10 : 3});
+  show("Likhai badlein", t, el("button",{textContent:"Theek hai", onclick:() => { settings[key] = t.value; $("box").close(); changed(); }}));
+}
+function look(){
+  if (needs()) return;
+  const colors = [["accent","Button aur heading","#4c0b1e"],["bg","Background","#fdf7f5"],["text","Likhai","#2b1a1f"],["gold","Icons","#d4b374"],["card","Product box","#ffffff"]]
+    .map(([k,label,d]) => field(label, el("input",{type:"color", value:settings[k] || d, onchange:e => { settings[k] = e.target.value; changed(); }})));
+  const photos = [["logo","Logo"],["banner","Upar ki bari photo"]].flatMap(([k,label]) => [
+    field(label, el("input",{type:"file", accept:"image/*", onchange:async e => { if (e.target.files[0]) { settings[k] = await shrink(e.target.files[0]); changed(); } }})),
+    el("button",{textContent:label + " hata dein", onclick:() => { settings[k] = ""; changed(); }})
+  ]);
+  show("Rang aur photo", ...colors, ...photos);
+}
+function editProduct(i){
+  if (needs()) return;
+  const p = products[i] || {title:"",category:"",details:"",shop:"Amazon",link:"",images:[],video:""};
+  const input = {};
+  [["title","Naam"],["category","Category"],["link","Affiliate link"],["video","Video link (YouTube)"]].forEach(([k]) => input[k] = el("input",{value:p[k] || ""}));
+  input.details = el("textarea",{value:p.details || "", rows:3});
+  input.shop = el("select",{}, ...["Amazon","Etsy","Store"].map(s => el("option",{textContent:s})));
+  input.shop.value = p.shop;
+  const files = el("input",{type:"file", accept:"image/*", multiple:true});
+  const save = el("button",{textContent:"Theek hai", onclick:async () => {
+    const item = {};
+    for (const k in input) item[k] = input[k].value.trim();
+    if (!item.title || !item.category) return alert("Naam aur category likhein.");
+    if (item.link && !item.link.startsWith("https://")) return alert("Link https:// se shuru hona chahiye.");
+    const m = item.video.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+    if (m) item.video = "https://www.youtube.com/embed/" + m[1];
+    item.images = files.files.length ? await Promise.all([...files.files].map(shrink)) : p.images;
+    if (products[i]) products[i] = item; else products.unshift(item);
+    $("box").close(); changed();
+  }});
+  const kids = [field("Naam",input.title), field("Category",input.category), field("Tafseel",input.details), field("Shop",input.shop),
+    field("Affiliate link",input.link), field("Photos",files), field("Video link (YouTube)",input.video), save];
+  if (products[i]) kids.push(el("button",{textContent:"Product delete karein", onclick:() => {
+    if (confirm("Delete karein?")) { products.splice(i,1); $("box").close(); changed(); }
+  }}));
+  show(products[i] ? "Product badlein" : "Naya product", ...kids);
+}
+function setup(){
+  const inputs = ["user","repo","token"].map(k => el("input",{value:cfg[k] || "", type:k === "token" ? "password" : "text", autocapitalize:"off"}));
+  show("Setup", field("GitHub username",inputs[0]), field("Repository",inputs[1]), field("Token",inputs[2]),
+    el("button",{textContent:"Connect", onclick:async () => {
+      cfg = {user:inputs[0].value.trim(), repo:inputs[1].value.trim(), token:inputs[2].value.trim()};
+      $("box").close();
+      try { await connect(); try { localStorage.setItem("sunaazAdmin", JSON.stringify(cfg)); } catch {} }
+      catch (e) { say(e.message); }
+    }}));
+}
+
+$("pub").onclick = async () => {
+  $("pub").disabled = true;
+  try {
+    say("Publish ho raha hai, band na karein...");
+    for (const k of ["logo","banner"]) if (settings[k]) settings[k] = await store(settings[k]);
+    for (const p of products) for (let i = 0; i < p.images.length; i++) p.images[i] = await store(p.images[i]);
+    for (const [path, data] of [["settings.json",settings],["products.json",products]]) {
+      const r = await api(path, {message:"Update " + path, sha:shas[path], content:encode(JSON.stringify(data,null,1))});
+      shas[path] = r.content.sha;
+    }
+    dirty = false; send(); say("Ho gaya! Website 1-2 minute mein update ho jayegi.");
+  } catch (e) { say(e.message); $("pub").disabled = false; }
+};
+$("add").onclick = () => editProduct(-1);
+$("look").onclick = look;
+$("setupBtn").onclick = setup;
+addEventListener("message", e => {
+  if (e.origin !== location.origin || e.source !== $("site").contentWindow) return;
+  if (e.data.ready) { ready = true; send(); }
+  else if (!connected) setup();
+  else if (e.data.key) editText(e.data.key, e.data.value);
+  else if (e.data.product >= 0) editProduct(e.data.product);
+});
+addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+$("site").src = "./?edit=1";
+if (cfg.token) connect().catch(e => say(e.message)); else setup();
+</script>
+</body>
+</html>
