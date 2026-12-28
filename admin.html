@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SunaaZ Admin</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;max-width:520px;margin:auto;padding:16px;background:#faf7f8;color:#241c21}
+input,select,textarea,button{width:100%;font:inherit;font-size:16px;padding:11px;margin:4px 0 12px;border:1px solid #d9c9d1;border-radius:10px;background:#fff;color:inherit}
+button{background:#8e2f5c;color:#fff;border:0}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eadfe4;padding:6px 0}
+.row span{flex:1}.row button{width:auto;margin:0;padding:6px 12px}
+#msg{position:sticky;bottom:0;background:#241c21;color:#fff;padding:12px;border-radius:10px}
+#msg:empty{display:none}
+</style>
+</head>
+<body>
+<h1>SunaaZ Admin</h1>
+
+<details id="setup">
+<summary>Setup (sirf ek baar)</summary>
+<label>GitHub username<input id="user" autocapitalize="off"></label>
+<label>Repository name<input id="repo" autocapitalize="off"></label>
+<label>GitHub token<input id="token" type="password"></label>
+<button id="save">Save and connect</button>
+</details>
+
+<h2 id="heading">Naya product</h2>
+<form id="form">
+<label>Naam<input id="title" required></label>
+<label>Category<input id="category" required placeholder="Innerwear"></label>
+<label>Tafseel<textarea id="details" rows="3"></textarea></label>
+<label>Shop<select id="shop"><option>Amazon</option><option>Etsy</option><option>Store</option></select></label>
+<label>Affiliate link<input id="link" type="url" required placeholder="https://"></label>
+<label>Photos<input id="photos" type="file" accept="image/*" multiple></label>
+<label>Video link (optional, YouTube)<input id="video" type="url"></label>
+<button id="publish">Publish</button>
+<button type="button" id="cancel" hidden>Edit cancel karein</button>
+</form>
+
+<h2>Products</h2>
+<div id="list"></div>
+<div id="msg" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t;
+let cfg = {}, products = [], editing = null;
+try { cfg = JSON.parse(localStorage.getItem("sunaazAdmin")) || {}; } catch {}
+
+async function api(path, body){
+  const r = await fetch(`https://api.github.com/repos/${cfg.user}/${cfg.repo}/contents/${path}`, {
+    method: body ? "PUT" : "GET", cache: "no-store",
+    headers: { Authorization: "Bearer " + cfg.token, Accept: "application/vnd.github+json" },
+    body: body && JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error("GitHub error " + r.status + ". Username, repository aur token check karein.");
+  return r.json();
+}
+const encode = t => { let s = ""; new TextEncoder().encode(t).forEach(b => s += String.fromCharCode(b)); return btoa(s); };
+const decode = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")), c => c.charCodeAt(0)));
+
+async function load(){
+  const f = await api("products.json");
+  products = JSON.parse(decode(f.content));
+  show();
+  return f.sha;
+}
+/* Taaza list lo, badlao karo, wapas save karo */
+async function change(fn, message){
+  const sha = await load();
+  fn(products);
+  await api("products.json", { message, sha, content: encode(JSON.stringify(products, null, 1)) });
+  show();
+}
+async function upload(file){
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const c = Object.assign(document.createElement("canvas"), { width: img.width * k, height: img.height * k });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const path = `images/${Date.now()}-${Math.floor(Math.random()*1e6)}.jpg`;
+  await api(path, { message: "Add photo", content: c.toDataURL("image/jpeg", .85).split(",")[1] });
+  return path;
+}
+function embed(url){
+  const m = url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+  return m ? "https://www.youtube.com/embed/" + m[1] : url;
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function reset(){
+  editing = null; $("form").reset();
+  $("heading").textContent = "Naya product"; $("cancel").hidden = true;
+}
+function show(){
+  $("list").replaceChildren(...products.map(p => {
+    const row = Object.assign(document.createElement("div"), { className: "row" });
+    const name = Object.assign(document.createElement("span"), { textContent: p.title });
+    const edit = Object.assign(document.createElement("button"), { textContent: "Edit", onclick: () => {
+      editing = p;
+      ["title","category","details","shop","link","video"].forEach(k => $(k).value = p[k] || "");
+      $("heading").textContent = "Edit product"; $("cancel").hidden = false; scrollTo(0,0);
+    }});
+    const del = Object.assign(document.createElement("button"), { textContent: "Delete", onclick: async () => {
+      if (!confirm(p.title + " delete karein?")) return;
+      try {
+        say("Delete ho raha hai...");
+        await change(list => { const i = list.findIndex(x => same(x, p)); if (i >= 0) list.splice(i, 1); }, "Delete product");
+        reset(); say("Delete ho gaya.");
+      } catch (e) { say(e.message); }
+    }});
+    row.append(name, edit, del);
+    return row;
+  }));
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  $("publish").disabled = true;
+  try {
+    const old = editing;
+    const item = {};
+    ["title","category","details","shop","link"].forEach(k => item[k] = $(k).value.trim());
+    item.video = embed($("video").value.trim());
+    const images = [];
+    for (const f of $("photos").files) { say("Photo upload ho rahi hai..."); images.push(await upload(f)); }
+    item.images = images.length ? images : (old ? old.images : []);
+    say("Save ho raha hai...");
+    await change(list => {
+      const i = old ? list.findIndex(x => same(x, old)) : -1;
+      if (i >= 0) list[i] = item; else list.unshift(item);
+    }, "Save product");
+    reset(); say("Ho gaya! Website par 1-2 minute mein nazar aayega.");
+  } catch (err) { say(err.message); }
+  $("publish").disabled = false;
+};
+$("cancel").onclick = reset;
+$("save").onclick = async () => {
+  cfg = { user: $("user").value.trim(), repo: $("repo").value.trim(), token: $("token").value.trim() };
+  try {
+    say("Connect ho raha hai...");
+    await load();
+    try { localStorage.setItem("sunaazAdmin", JSON.stringify(cfg)); } catch {}
+    $("setup").open = false; say("Connected.");
+  } catch (e) { say(e.message); }
+};
+
+["user","repo","token"].forEach(k => $(k).value = cfg[k] || "");
+if (cfg.token) load().catch(e => say(e.message)); else $("setup").open = true;
+</script>
+</body>
+</html>
