@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="rating" content="adult">
+<title>Sunaaz</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500&display=swap">
+<style>
+:root{--bg:#fdf7f5;--text:#2b1a1f;--accent:#4c0b1e;--gold:#d4b374;--card:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Jost,system-ui,sans-serif;font-weight:300;background:var(--bg);color:var(--text);line-height:1.65}
+h1,h2,h3,.logo{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.2}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid #e6d8d6;display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.icon{background:none;border:0;font-size:1.5rem;color:var(--text);width:44px;height:44px;cursor:pointer}
+.logo{font-size:2rem;letter-spacing:.12em;color:var(--accent);text-align:center}
+.logo img{max-height:48px;max-width:190px;display:block}
+nav{display:none;position:sticky;top:69px;z-index:4;background:var(--card);padding:8px 20px}
+nav.open{display:block}
+nav a{display:block;padding:10px 0;color:var(--accent);text-decoration:none}
+.hero{position:relative;overflow:hidden;height:min(68vh,480px);min-height:380px;color:#fff;text-align:center;background:#2a0510}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 24px 50px;opacity:0;visibility:hidden;transition:opacity 1s,visibility 1s}
+.slide.on{opacity:1;visibility:visible}
+.slide::before{content:"";position:absolute;inset:-25%;z-index:0;background:radial-gradient(circle at 25% 30%,#a32a4c 0,transparent 38%),radial-gradient(circle at 75% 65%,#7a0f33 0,transparent 42%),radial-gradient(circle at 60% 15%,var(--gold) -20%,transparent 28%),linear-gradient(135deg,#1c0309,var(--accent),#2a0510);animation:drift 12s ease-in-out infinite alternate}
+.slide:nth-child(2)::before{animation-delay:-5s;transform:scaleX(-1)}
+.slide:nth-child(3)::before{animation-delay:-9s}
+.hero.has .slide::before{display:none}
+.hero.has{background:center/cover}
+.hero.has .slide{background:rgba(20,0,8,.45)}
+.slide>*{position:relative;z-index:1}
+.slide.on>*{animation:rise 1s both}.slide.on>:nth-child(2){animation-delay:.2s}.slide.on>:nth-child(3){animation-delay:.4s}.slide.on>:nth-child(4){animation-delay:.6s}
+.slide i{color:var(--gold);font-style:normal;letter-spacing:.6em;margin-bottom:8px}
+.slide h1{font-size:2.6rem;max-width:620px}
+.slide p{max-width:460px;margin:12px auto 22px}
+.hero .btn{background:#fff;color:var(--accent);border-color:var(--gold)}
+#dots{position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:10px;z-index:2}
+#dots button{width:26px;height:4px;border:0;border-radius:4px;background:rgba(255,255,255,.35);cursor:pointer}
+#dots button.on{background:var(--gold)}
+@keyframes drift{from{translate:-6% -4%;rotate:-6deg}to{translate:6% 4%;rotate:8deg}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.strip{overflow:hidden;padding:30px 0 4px}
+.strip:active .track,.strip:hover .track{animation-play-state:paused}
+.track{display:flex;width:max-content;animation:scroll var(--time,20s) linear infinite}
+.track .card{width:190px;margin-right:14px;flex:none}
+@keyframes scroll{to{transform:translateX(-50%)}}
+#grid .card{animation:rise .7s both;transition:transform .3s,box-shadow .3s}
+#grid .card:hover,#grid .card:active{transform:translateY(-6px);box-shadow:0 14px 28px rgba(76,11,30,.18)}
+.card .pic img{transition:transform .5s}
+.card:hover .pic img,.card:active .pic img{transform:scale(1.08)}
+.card .btn{position:relative;overflow:hidden}
+.card .btn::after{content:"";position:absolute;top:0;bottom:0;width:30%;left:-40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:shine 3s infinite}
+@keyframes shine{60%,100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.strip{overflow-x:auto}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.btn{display:inline-block;background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:40px;padding:11px 26px;font:400 1rem Jost,system-ui,sans-serif;text-decoration:none;cursor:pointer;text-align:center}
+section{max-width:1100px;margin:auto;padding:44px 18px;scroll-margin-top:70px}
+h2{font-size:2rem;color:var(--accent);text-align:center;margin-bottom:18px}
+input[type=search]{width:100%;padding:12px 18px;border:1px solid #e6d8d6;border-radius:40px;font:inherit;font-size:16px;background:var(--card);color:inherit}
+#cats{display:flex;gap:8px;overflow-x:auto;padding:14px 0}
+#cats button{font:inherit;border:1px solid #e6d8d6;background:var(--card);color:inherit;border-radius:40px;padding:7px 18px;white-space:nowrap;cursor:pointer}
+#cats button.on{background:var(--accent);color:#fff}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px}
+.card{background:var(--card);border-radius:14px;padding:10px;display:flex;flex-direction:column;border:1px solid #eee0de;cursor:pointer}
+.pic{aspect-ratio:4/5;border-radius:10px;background:#f4e6e6;display:grid;place-items:center;overflow:hidden;width:100%}
+.pic img{width:100%;height:100%;object-fit:cover}
+.card h3{font-size:1.2rem;margin:8px 0;flex:1}
+.card .btn{padding:8px 10px}
+.features{background:linear-gradient(#4c0b1e,#1c080c);background:linear-gradient(var(--accent),#1c080c);color:#f3e2e2;text-align:center;padding:30px 20px}
+.features div{max-width:420px;margin:30px auto}
+.features b{font-size:2.2rem;color:var(--gold);font-weight:300;display:block}
+.features h3{font-size:1.7rem;margin:6px 0}
+details{border-bottom:1px solid #e6d8d6;padding:14px 0;max-width:700px;margin:auto}
+summary{cursor:pointer;font-weight:400}
+.long{white-space:pre-line;max-width:700px;margin:auto}
+footer{background:#1c080c;color:#e9d9d9;text-align:center;padding:36px 20px;font-size:.92rem}
+dialog{margin:auto;border:0;border-radius:16px;padding:18px;width:min(520px,94vw);max-height:90vh;background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.gallery{display:flex;gap:8px;overflow-x:auto;margin:12px 0}.gallery>*{flex:0 0 82%}
+video,iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;margin-bottom:10px}
+#age{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px}
+[hidden]{display:none!important}
+body.edit [data-k]{outline:1px dashed var(--gold);outline-offset:2px;cursor:pointer;min-height:1em}
+</style>
+</head>
+<body>
+<div id="age"><div>
+  <h2 data-k="ageTitle"></h2><p data-k="ageText"></p><br>
+  <button class="btn" id="yes">Yes, I am 18+</button> <button class="btn" id="no">No, leave</button>
+</div></div>
+
+<header>
+  <button class="icon" id="menu" aria-label="Menu">☰</button>
+  <div class="logo" id="logo" data-k="name"></div>
+  <a class="icon" href="#shop" aria-label="Search" style="text-decoration:none;text-align:center">⌕</a>
+</header>
+<nav id="nav"><a href="#shop">Shop</a><a href="#about">About</a><a href="#faq">FAQs</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#contact">Contact</a></nav>
+
+<div class="hero" id="hero">
+  <div class="slide on"><i>✦ ✦ ✦</i>
+    <h1 data-k="heroTitle"></h1><p data-k="heroText"></p><a class="btn" href="#shop" data-k="heroButton"></a></div>
+  <div class="slide"><i>✦ ✦ ✦</i>
+    <h1 data-k="s2Title"></h1><p data-k="s2Text"></p><a class="btn" href="#shop" data-k="s2Button"></a></div>
+  <div class="slide"><i>✦ ✦ ✦</i>
+    <h1 data-k="s3Title"></h1><p data-k="s3Text"></p><a class="btn" href="#shop" data-k="s3Button"></a></div>
+  <div id="dots"></div>
+</div>
+
+<div class="strip" id="strip"><h2 data-k="trendTitle"></h2><div class="track" id="track"></div></div>
+
+<section id="shop">
+  <h2 data-k="shopTitle"></h2>
+  <input type="search" id="q" placeholder="Search products" aria-label="Search products">
+  <div id="cats"></div>
+  <div id="grid"></div>
+  <p id="empty" hidden>No products found.</p>
+</section>
+
+<div class="features">
+  <div><b>✦</b><h3 data-k="f1Title"></h3><p data-k="f1Text"></p></div>
+  <div><b>⚿</b><h3 data-k="f2Title"></h3><p data-k="f2Text"></p></div>
+  <div><b>✓</b><h3 data-k="f3Title"></h3><p data-k="f3Text"></p></div>
+</div>
+
+<section id="about"><h2 data-k="aboutTitle"></h2><p class="long" data-k="aboutText"></p></section>
+<section id="faq"><h2>Frequently asked questions</h2><div id="faqs"></div></section>
+<section id="privacy"><h2>Privacy policy</h2><p class="long" data-k="privacy"></p></section>
+<section id="terms"><h2>Terms of use</h2><p class="long" data-k="terms"></p></section>
+
+<footer id="contact">
+  <p data-k="disclosure"></p><br>
+  <p>Contact: <span data-k="email"></span></p>
+  <p data-k="copyright"></p>
+</footer>
+<dialog id="detail"></dialog>
+
+<script>
+const DEF = {
+ name:"Sunaaz", email:"you@example.com", logo:"", banner:"",
+ bg:"#fdf7f5", text:"#2b1a1f", accent:"#4c0b1e", gold:"#d4b374", card:"#ffffff",
+ ageTitle:"18+ Only", ageText:"This store contains adult products. Are you 18 or older?",
+ heroTitle:"Made for your private moments", heroText:"A hand-picked edit of innerwear, sleepwear and intimate essentials from trusted retailers.", heroButton:"Shop the edit",
+ s2Title:"Lace & satin, your way", s2Text:"Soft textures and flattering cuts for every mood.", s2Button:"Browse innerwear",
+ s3Title:"Nights made softer", s3Text:"Sleepwear and little luxuries to unwind in.", s3Button:"See the picks",
+ trendTitle:"Featured picks", shopTitle:"Our picks",
+ f1Title:"Curated picks", f1Text:"A focused selection, so you spend less time searching.",
+ f2Title:"Checkout at the retailer", f2Text:"You pay on the retailer's own website. We never see your payment details.",
+ f3Title:"Honest information", f3Text:"Always check the retailer's page for current price, sizing, delivery and returns.",
+ aboutTitle:"About us", aboutText:"Sunaaz is a curated guide to intimate wear and wellness products. We do not sell, stock or ship anything ourselves. When you tap a Buy button, you go to the retailer's website to complete your purchase.",
+ q1:"Do you sell these products yourselves?", a1:"No. We are an affiliate site. The retailer sells and ships the product.",
+ q2:"Does buying through your link cost more?", a2:"No extra charge is added by us. We may earn a commission from the retailer.",
+ q3:"How do returns and refunds work?", a3:"They are handled by the retailer you bought from, under their policy.",
+ q4:"Will the parcel be discreet?", a4:"Packaging depends on the retailer and seller. Please check their page before ordering.",
+ q5:"Where is my order?", a5:"Check your account on the retailer's website or contact their support.",
+ q6:"Who can use this site?", a6:"Only adults aged 18 or older.",
+ privacy:"We do not ask you to create an account and we do not collect payment details.\n\nYour age confirmation is saved in your own browser.\n\nOur hosting provider (Cloudflare) may process technical data such as your IP address. Fonts are loaded from Google, and videos may be loaded from YouTube; these services can receive your IP address.\n\nLinks take you to retailers who have their own privacy policies and may set cookies to track referrals.\n\nFor questions or requests about your data, contact us by email.",
+ terms:"This site is for adults only.\n\nProduct information is provided for guidance. Prices, availability and descriptions are set by the retailer and can change.\n\nPurchases, delivery, returns and warranties are between you and the retailer.",
+ disclosure:"Affiliate disclosure: we may earn a commission when you buy through links on this site.",
+ copyright:"© Sunaaz"
+};
+const EDIT = new URLSearchParams(location.search).has("edit") && parent !== window;
+let S = {...DEF}, PRODUCTS = [], cat = "All";
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...kids){ const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+const tell = m => parent.postMessage(m, location.origin);
+
+for (let i = 1; i <= 6; i++) $("faqs").append(el("details",{open:EDIT}, el("summary",{}, el("span",{})), el("p",{})));
+[...$("faqs").children].forEach((d,i) => { d.querySelector("span").dataset.k = "q"+(i+1); d.querySelector("p").dataset.k = "a"+(i+1); });
+
+function paint(){
+  for (const k of ["bg","text","accent","gold","card"]) document.documentElement.style.setProperty("--"+k, S[k]);
+  document.querySelectorAll("[data-k]").forEach(e => e.textContent = S[e.dataset.k] ?? "");
+  if (S.logo) $("logo").replaceChildren(el("img",{src:S.logo, alt:S.name}));
+  $("hero").style.backgroundImage = S.banner ? `url("${S.banner}")` : "";
+  $("hero").classList.toggle("has", !!S.banner);
+  document.title = S.name;
+}
+const pic = (src, alt) => src ? el("img",{src, alt, loading:"lazy"}) : "Photo";
+function buy(p){
+  const a = el("a",{className:"btn", textContent:"Buy on " + p.shop, href:p.link || "#shop", rel:"sponsored nofollow noopener"});
+  if (p.link) a.target = "_blank";
+  a.onclick = e => e.stopPropagation();
+  return a;
+}
+function openProduct(p){
+  const d = $("detail"), g = el("div",{className:"gallery"});
+  (p.images.length ? p.images : [""]).forEach(s => g.append(el("div",{className:"pic"}, pic(s,p.title))));
+  d.replaceChildren(el("button",{className:"btn", textContent:"Close", onclick:() => d.close()}), g);
+  if (p.video) d.append(p.video.includes("/embed/")
+    ? el("iframe",{src:p.video.replace("youtube.com","youtube-nocookie.com"), title:p.title, allowFullscreen:true})
+    : el("video",{src:p.video, controls:true}));
+  d.append(el("h2",{textContent:p.title}), el("p",{textContent:p.details}), buy(p));
+  d.showModal();
+}
+$("detail").addEventListener("close", () => $("detail").replaceChildren());
+function card(p){
+  return el("article",{className:"card", onclick:() => EDIT ? tell({product:PRODUCTS.indexOf(p)}) : openProduct(p)},
+    el("div",{className:"pic"}, pic(p.images[0], p.title)), el("h3",{textContent:p.title}), buy(p));
+}
+function strip(){
+  const items = PRODUCTS.slice(0, 10);
+  $("strip").hidden = !items.length;
+  if (!items.length) return;
+  /* do barabar hisse, taake loop toote nahi */
+  const half = Array.from({length:Math.max(items.length, 8)}, (_,i) => items[i % items.length]);
+  $("track").style.setProperty("--time", half.length * 4 + "s");
+  $("track").replaceChildren(...[...half, ...half].map(card));
+}
+function render(){
+  const q = $("q").value.trim().toLowerCase();
+  const list = PRODUCTS.filter(p => (cat === "All" || p.category === cat) && (p.title+" "+p.details+" "+p.category).toLowerCase().includes(q));
+  $("grid").replaceChildren(...list.map((p,i) => { const c = card(p); c.style.animationDelay = i * 0.08 + "s"; return c; }));
+  $("empty").hidden = list.length > 0;
+  $("cats").replaceChildren(...["All", ...new Set(PRODUCTS.map(p => p.category))].map(c =>
+    el("button",{textContent:c, className:c === cat ? "on" : "", onclick:() => { cat = c; render(); }})));
+}
+$("q").oninput = render;
+$("menu").onclick = () => $("nav").classList.toggle("open");
+$("nav").onclick = () => $("nav").classList.remove("open");
+try { if (localStorage.getItem("age18")) $("age").hidden = true; } catch {}
+$("yes").onclick = () => { $("age").hidden = true; try { localStorage.setItem("age18","1"); } catch {} };
+$("no").onclick = () => location.href = "https://www.google.com";
+
+const get = f => fetch(f,{cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null);
+if (EDIT) {
+  document.body.classList.add("edit"); $("age").hidden = true;
+  addEventListener("message", e => {
+    if (e.origin !== location.origin || !e.data.settings) return;
+    S = {...DEF, ...e.data.settings}; PRODUCTS = e.data.products; paint(); render(); strip();
+  });
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-k]");
+    if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    tell({key:t.dataset.k, value:S[t.dataset.k]});
+  }, true);
+  tell({ready:true});
+} else {
+  Promise.all([get("settings.json"), get("products.json")]).then(([s,p]) => { S = {...DEF, ...s}; PRODUCTS = p || []; paint(); render(); strip(); });
+}
+paint();
+
+const slides = [...document.querySelectorAll(".slide")];
+let at = 0, timer;
+function go(n){
+  at = (n + slides.length) % slides.length;
+  slides.forEach((e,i) => e.classList.toggle("on", i === at));
+  [...$("dots").children].forEach((e,i) => e.classList.toggle("on", i === at));
+  clearInterval(timer);
+  if (!EDIT) timer = setInterval(() => go(at + 1), 5000);
+}
+$("dots").append(...slides.map((_,i) => el("button",{ariaLabel:"Slide " + (i+1), className:i ? "" : "on", onclick:() => go(i)})));
+let startX = 0;
+$("hero").addEventListener("touchstart", e => startX = e.touches[0].clientX, {passive:true});
+$("hero").addEventListener("touchend", e => { const d = e.changedTouches[0].clientX - startX; if (Math.abs(d) > 50) go(at + (d < 0 ? 1 : -1)); });
+go(0);
+</script>
+</body>
+</html>
